@@ -1,0 +1,57 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String   @default("")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  texts        SyncedText[]
+  libraryItems SyncedLibraryItem[]
+  settings     UserSettings?
+}
+
+model SyncedText {
+  id        String   @id
+  userId    String
+  title     String
+  author    String   @default("")
+  wordCount Int      @default(0)
+  createdAt DateTime
+  updatedAt DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([id, userId])
+}
+
+model SyncedLibraryItem {
+  id                String   @id @default(cuid())
+  userId            String
+  textId            String
+  status            String   @default("recent")
+  progressWordIndex Int      @default(0)
+  progressPct       Float    @default(0)
+  lastReadAt        DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([textId, userId])
+}
+
+model UserSettings {
+  id     String @id @default(cuid())
+  userId String @unique
+  data   String // JSON-serialized UserSettings
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
